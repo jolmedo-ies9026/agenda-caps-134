@@ -436,7 +436,8 @@
                                 let clase = 'free', title = `Libre ${hora}`;
                                 if (turno) { clase = 'busy'; title = `Ocupado: ${turno.nombre} ${turno.apellido} (DNI ${turno.dni})`; }
                                 else if (pasado) { clase = 'past'; title = 'Horario pasado'; }
-                                html += `<div class="slot ${clase}" data-fecha="${fechaKey}" data-hora="${hora}" title="${title}">${hora}</div>`;
+                                const textoSlot = turno ? `${hora} · ${turno.nombre}` : hora;
+html += `<div class="slot ${clase}" data-fecha="${fechaKey}" data-hora="${hora}" title="${title}">${textoSlot}</div>`;
                             });
                         }
                     }
