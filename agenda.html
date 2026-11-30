@@ -67,7 +67,7 @@
         .config-table { width: 100%; border-collapse: collapse; margin-top: 1rem; font-size: 0.85rem; }
         .config-table th, .config-table td { padding: 0.5rem 0.4rem; text-align: left; border-bottom: 1px solid #e4eef8; }
         .config-table th { background: #eef3fa; color: #1f4e79; font-weight: 600; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.4px; }
-        .config-table td input[type="number"], .config-table td input[type="text"] { width: 70px; padding: 0.4rem; border: 1px solid #bdd3e8; border-radius: 0.5rem; font-size: 0.85rem; }
+        .config-table td input[type="number"], .config-table td input[type="time"], .config-table td input[type="text"] { width: 90px; padding: 0.4rem; border: 1px solid #bdd3e8; border-radius: 0.5rem; font-size: 0.85rem; }
         .config-table td input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; }
         .prof-form { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; margin-bottom: 1rem; }
         .prof-form .field { flex: initial; }
@@ -83,7 +83,7 @@
         .month-selector { display: flex; gap: 0.5rem; align-items: center; }
         .month-selector select { padding: 0.6rem 0.9rem; border: 1px solid #bdd3e8; border-radius: 2rem; font-size: 0.9rem; background: white; color: #1f4e79; font-weight: 500; cursor: pointer; outline: none; }
         .month-selector select:focus { border-color: #1e6f9f; box-shadow: 0 0 0 3px rgba(30,111,159,0.15); }
-        @media (max-width: 560px) { .week-grid { grid-template-columns: 1fr; } .app-container { padding: 1.2rem; } .config-table { font-size: 0.75rem; } .config-table td input[type="number"], .config-table td input[type="text"] { width: 55px; } }
+        @media (max-width: 560px) { .week-grid { grid-template-columns: 1fr; } .app-container { padding: 1.2rem; } .config-table { font-size: 0.75rem; } .config-table td input[type="number"], .config-table td input[type="time"], .config-table td input[type="text"] { width: 65px; } }
     </style>
 </head>
 <body>
@@ -197,13 +197,13 @@
             const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 
             let CONFIG = {
-                Lunes:     { abierto: true,  horaInicio: 9,  horaFin: 14, intervalo: 20 },
-                Martes:    { abierto: false, horaInicio: 9,  horaFin: 18, intervalo: 20 },
-                Miércoles: { abierto: true,  horaInicio: 9,  horaFin: 14, intervalo: 20 },
-                Jueves:    { abierto: true,  horaInicio: 11, horaFin: 18, intervalo: 20 },
-                Viernes:   { abierto: true,  horaInicio: 9,  horaFin: 14, intervalo: 20 },
-                Sábado:    { abierto: true,  horaInicio: 8,  horaFin: 12, intervalo: 20 },
-                Domingo:   { abierto: false, horaInicio: 9,  horaFin: 13, intervalo: 20 }
+                Lunes:     { abierto: true,  horaInicio: "09:00", horaFin: "14:00", intervalo: 20 },
+                Martes:    { abierto: false, horaInicio: "09:00", horaFin: "18:00", intervalo: 20 },
+                Miércoles: { abierto: true,  horaInicio: "09:00", horaFin: "14:00", intervalo: 20 },
+                Jueves:    { abierto: true,  horaInicio: "11:00", horaFin: "18:00", intervalo: 20 },
+                Viernes:   { abierto: true,  horaInicio: "09:00", horaFin: "14:00", intervalo: 20 },
+                Sábado:    { abierto: true,  horaInicio: "08:00", horaFin: "12:00", intervalo: 20 },
+                Domingo:   { abierto: false, horaInicio: "09:00", horaFin: "13:00", intervalo: 20 }
             };
 
             let turnos = [];
@@ -269,13 +269,15 @@
                 if (!cfg || !cfg.abierto) return [];
                 const horarios = [];
                 const paso = cfg.intervalo || 20;
-                let h = cfg.horaInicio, m = 0;
-                while (h < cfg.horaFin || (h === cfg.horaFin && m === 0 && cfg.horaFin > cfg.horaInicio)) {
+                const [hIni, mIni] = cfg.horaInicio.split(':').map(Number);
+                const [hFin, mFin] = cfg.horaFin.split(':').map(Number);
+                let minutos = hIni * 60 + mIni;
+                const minutosFin = hFin * 60 + mFin;
+                while (minutos <= minutosFin) {
+                    const h = Math.floor(minutos / 60);
+                    const m = minutos % 60;
                     horarios.push(`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`);
-                    m += paso;
-                    if (m >= 60) { m -= 60; h += 1; }
-                    if (h > cfg.horaFin) break;
-                    if (h === cfg.horaFin && m > 0) break;
+                    minutos += paso;
                 }
                 return horarios;
             }
@@ -291,8 +293,24 @@
                 return fechaKey >= desde && fechaKey <= hasta;
             }
 
-            function normalizarFecha(valor) { if (!valor) return ''; if (typeof valor === 'string') return valor.split('T')[0]; const d = new Date(valor); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
-            function normalizarHora(valor) { if (!valor) return ''; if (typeof valor === 'string') return valor.slice(0,5); const d = new Date(valor); return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; }
+            function normalizarFecha(valor) {
+                if (!valor) return '';
+                if (typeof valor === 'string') return valor.split('T')[0];
+                const d = new Date(valor);
+                if (isNaN(d.getTime())) return '';
+                return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+            }
+            function normalizarHora(valor) {
+                if (!valor) return '';
+                if (typeof valor === 'string') {
+                    const partes = valor.split(':');
+                    if (partes.length >= 2) return `${String(partes[0]).padStart(2,'0')}:${String(partes[1]).padStart(2,'0')}`;
+                    return valor;
+                }
+                const d = new Date(valor);
+                if (isNaN(d.getTime())) return '';
+                return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+            }
 
             function poblarSelectores() {
                 selectMes.innerHTML = '';
@@ -388,7 +406,7 @@
                                 hora: normalizarHora(t.hora),
                                 nombre: t.nombre || '',
                                 apellido: t.apellido || '',
-                                dni: t.dni || ''
+                                dni: String(t.dni || '')
                             }));
                         }
                         renderizarSemana();
@@ -436,8 +454,8 @@
                                 let clase = 'free', title = `Libre ${hora}`;
                                 if (turno) { clase = 'busy'; title = `Ocupado: ${turno.nombre} ${turno.apellido} (DNI ${turno.dni})`; }
                                 else if (pasado) { clase = 'past'; title = 'Horario pasado'; }
-                                const textoSlot = turno ? `${hora} · ${turno.nombre}` : hora;
-html += `<div class="slot ${clase}" data-fecha="${fechaKey}" data-hora="${hora}" title="${title}">${textoSlot}</div>`;
+                                const textoSlot = turno ? `${hora} · ${turno.apellido}` : hora;
+                                html += `<div class="slot ${clase}" data-fecha="${fechaKey}" data-hora="${hora}" title="${title}">${textoSlot}</div>`;
                             });
                         }
                     }
@@ -497,10 +515,11 @@ html += `<div class="slot ${clase}" data-fecha="${fechaKey}" data-hora="${hora}"
                 fetch(SCRIPT_URL, { method: 'POST', body: formData })
                     .then(res => res.json())
                     .then(data => {
+                        console.log('Respuesta del servidor:', data);
                         if (data.resultado === 'ok') {
                             mostrarToast('✅ Turno guardado');
                             cerrarFormulario();
-                            cargarTurnosDesdePlanilla();
+                            setTimeout(() => cargarTurnosDesdePlanilla(), 500);
                         } else { mostrarToast('❌ ' + (data.mensaje || 'Error')); }
                     })
                     .catch(() => mostrarToast('❌ Error de conexión'))
@@ -559,8 +578,8 @@ html += `<div class="slot ${clase}" data-fecha="${fechaKey}" data-hora="${hora}"
                     html += `<tr data-dia="${dia}">
                         <td><strong>${dia}</strong></td>
                         <td style="text-align:center;"><input type="checkbox" class="cfg-abierto" ${c.abierto ? 'checked' : ''}></td>
-                        <td><input type="number" class="cfg-inicio" min="0" max="23" value="${c.horaInicio}"></td>
-                        <td><input type="number" class="cfg-fin" min="1" max="24" value="${c.horaFin}"></td>
+                        <td><input type="time" class="cfg-inicio" value="${c.horaInicio}"></td>
+                        <td><input type="time" class="cfg-fin" value="${c.horaFin}"></td>
                         <td><input type="number" class="cfg-intervalo" min="5" max="120" step="5" value="${c.intervalo}"></td>
                     </tr>`;
                 }
@@ -604,8 +623,8 @@ html += `<div class="slot ${clase}" data-fecha="${fechaKey}" data-hora="${hora}"
                     const dia = fila.dataset.dia;
                     nuevaConfig[dia] = {
                         abierto: fila.querySelector('.cfg-abierto').checked,
-                        horaInicio: Number(fila.querySelector('.cfg-inicio').value),
-                        horaFin: Number(fila.querySelector('.cfg-fin').value),
+                        horaInicio: fila.querySelector('.cfg-inicio').value,
+                        horaFin: fila.querySelector('.cfg-fin').value,
                         intervalo: Number(fila.querySelector('.cfg-intervalo').value)
                     };
                 });
@@ -748,7 +767,6 @@ html += `<div class="slot ${clase}" data-fecha="${fechaKey}" data-hora="${hora}"
             }
 
             btnProfLimpiar.addEventListener('click', limpiarFormProf);
-
             btnAdminCerrar.addEventListener('click', cerrarModalAdmin);
             btnAdminCerrar2.addEventListener('click', cerrarModalAdmin);
             btnAdminCancelarLogin.addEventListener('click', cerrarModalAdmin);
