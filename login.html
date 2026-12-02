@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Turnos online · Login</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#1e6f9f">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <style>
+        * { box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+        body { background: #f4f7fc; margin: 0; min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 1.5rem; }
+        .login-box { background: white; border-radius: 2rem; box-shadow: 0 20px 35px -8px rgba(0,20,40,0.2); padding: 2.5rem; width: 100%; max-width: 400px; }
+        .logo { display: block; margin: 0 auto 1.5rem; height: 80px; width: auto; object-fit: contain; }
+        h1 { text-align: center; color: #0b2b4e; font-size: 1.5rem; margin: 0 0 1.5rem; }
+        .field { display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 1rem; }
+        .field label { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; color: #1f4e79; }
+        .field input { padding: 0.7rem 0.9rem; border: 1px solid #bdd3e8; border-radius: 0.8rem; font-size: 0.95rem; outline: none; }
+        .field input:focus { border-color: #1e6f9f; box-shadow: 0 0 0 3px rgba(30,111,159,0.15); }
+        button { width: 100%; padding: 0.8rem; border-radius: 2rem; font-weight: 600; font-size: 0.95rem; cursor: pointer; border: none; background: #1e6f9f; color: white; transition: 0.15s; }
+        button:hover { background: #0f537a; }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+        .link { display: block; text-align: center; margin-top: 1.2rem; color: #1e6f9f; font-size: 0.85rem; cursor: pointer; }
+        .link:hover { text-decoration: underline; }
+        .toast { position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%) translateY(120px); background: #0b2b4e; color: white; padding: 0.8rem 1.6rem; border-radius: 2rem; font-size: 0.9rem; transition: transform 0.25s; z-index: 999; }
+        .toast.show { transform: translateX(-50%) translateY(0); }
+        .oculto { display: none; }
+        .volver { text-align: center; margin-top: 1rem; font-size: 0.85rem; color: #46688a; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div class="login-box">
+        <img src="LOGO_URL" alt="Logo" class="logo" onerror="this.style.display='none'">
+        <h1>Turnos online</h1>
+
+        <div id="formLogin">
+            <div class="field"><label>Usuario</label><input type="text" id="usuario" placeholder="Tu usuario"></div>
+            <div class="field"><label>Contraseña</label><input type="password" id="password" placeholder="Tu contraseña"></div>
+            <button id="btnLogin">Ingresar</button>
+            <a class="link" id="linkOlvido">¿Olvidaste tu contraseña?</a>
+        </div>
+
+        <div id="formRecuperar" class="oculto">
+            <div class="field"><label>Email registrado</label><input type="email" id="emailRec" placeholder="tu@email.com"></div>
+            <button id="btnEnviarCodigo">Enviar código</button>
+            <div class="volver" id="volverLogin1">← Volver al login</div>
+        </div>
+
+        <div id="formCodigo" class="oculto">
+            <div class="field"><label>Código de 6 dígitos</label><input type="text" id="codigoRec" placeholder="123456" maxlength="6" inputmode="numeric"></div>
+            <button id="btnVerificarCodigo">Verificar código</button>
+            <div class="volver" id="volverLogin2">← Volver al login</div>
+        </div>
+
+        <div id="formNuevaPass" class="oculto">
+            <div class="field"><label>Nueva contraseña</label><input type="password" id="nuevaPass" placeholder="Nueva contraseña"></div>
+            <div class="field"><label>Repetir contraseña</label><input type="password" id="repetirPass" placeholder="Repetir contraseña"></div>
+            <button id="btnCambiarPass">Guardar contraseña</button>
+            <div class="volver" id="volverLogin3">← Volver al login</div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx7d-qUNU9FOaj98iRG9RJK8Fmkmu83Cf_xcNBHkVex-x1WmV9ml3uEdj-P0CF5j7H2/exec";
+        const toast = document.getElementById('toast');
+        let toastTimeout;
+        function mostrarToast(msg) { toast.textContent = msg; toast.classList.add('show'); clearTimeout(toastTimeout); toastTimeout = setTimeout(() => toast.classList.remove('show'), 2800); }
+
+        let emailRecuperacion = '';
+        let codigoRecuperacion = '';
+
+        document.getElementById('btnLogin').addEventListener('click', () => {
+            const usuario = document.getElementById('usuario').value.trim();
+            const password = document.getElementById('password').value.trim();
+            if (!usuario || !password) { mostrarToast('⚠️ Completá usuario y contraseña'); return; }
+            const btn = document.getElementById('btnLogin');
+            btn.disabled = true; btn.textContent = 'Ingresando...';
+            const fd = new FormData();
+            fd.append('ruta', 'login');
+            fd.append('usuario', usuario);
+            fd.append('password', password);
+            fetch(SCRIPT_URL, { method: 'POST', body: fd })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.resultado === 'ok') {
+                        localStorage.setItem('token', data.token);
+                        localStorage.setItem('usuario', data.usuario);
+                        localStorage.setItem('rol', data.rol);
+                        localStorage.setItem('profesionalID', data.profesionalID);
+                        if (data.rol === 'admin') {
+                            window.location.href = 'index.html';
+                        } else {
+                            window.location.href = 'agenda.html?prof=' + encodeURIComponent(data.profesionalID);
+                        }
+                    } else {
+                        mostrarToast('❌ ' + (data.mensaje || 'Error'));
+                    }
+                })
+                .catch(() => mostrarToast('❌ Error de conexión'))
+                .finally(() => { btn.disabled = false; btn.textContent = 'Ingresar'; });
+        });
+
+        document.getElementById('linkOlvido').addEventListener('click', () => {
+            document.getElementById('formLogin').classList.add('oculto');
+            document.getElementById('formRecuperar').classList.remove('oculto');
+        });
+        document.getElementById('volverLogin1').addEventListener('click', () => {
+            document.getElementById('formRecuperar').classList.add('oculto');
+            document.getElementById('formLogin').classList.remove('oculto');
+        });
+        document.getElementById('volverLogin2').addEventListener('click', () => {
+            document.getElementById('formCodigo').classList.add('oculto');
+            document.getElementById('formLogin').classList.remove('oculto');
+        });
+        document.getElementById('volverLogin3').addEventListener('click', () => {
+            document.getElementById('formNuevaPass').classList.add('oculto');
+            document.getElementById('formLogin').classList.remove('oculto');
+        });
+
+        document.getElementById('btnEnviarCodigo').addEventListener('click', () => {
+            const email = document.getElementById('emailRec').value.trim();
+            if (!email) { mostrarToast('⚠️ Ingresá tu email'); return; }
+            emailRecuperacion = email;
+            const btn = document.getElementById('btnEnviarCodigo');
+            btn.disabled = true; btn.textContent = 'Enviando...';
+            const fd = new FormData();
+            fd.append('ruta', 'recuperar');
+            fd.append('email', email);
+            fetch(SCRIPT_URL, { method: 'POST', body: fd })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.resultado === 'ok') {
+                        mostrarToast('✅ Revisá tu email');
+                        document.getElementById('formRecuperar').classList.add('oculto');
+                        document.getElementById('formCodigo').classList.remove('oculto');
+                    } else {
+                        mostrarToast('❌ ' + (data.mensaje || 'Error'));
+                    }
+                })
+                .catch(() => mostrarToast('❌ Error de conexión'))
+                .finally(() => { btn.disabled = false; btn.textContent = 'Enviar código'; });
+        });
+
+        document.getElementById('btnVerificarCodigo').addEventListener('click', () => {
+            const codigo = document.getElementById('codigoRec').value.trim();
+            if (!codigo) { mostrarToast('⚠️ Ingresá el código'); return; }
+            codigoRecuperacion = codigo;
+            const btn = document.getElementById('btnVerificarCodigo');
+            btn.disabled = true; btn.textContent = 'Verificando...';
+            const fd = new FormData();
+            fd.append('ruta', 'verificarCodigo');
+            fd.append('email', emailRecuperacion);
+            fd.append('codigo', codigo);
+            fetch(SCRIPT_URL, { method: 'POST', body: fd })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.resultado === 'ok') {
+                        document.getElementById('formCodigo').classList.add('oculto');
+                        document.getElementById('formNuevaPass').classList.remove('oculto');
+                    } else {
+                        mostrarToast('❌ ' + (data.mensaje || 'Código inválido'));
+                    }
+                })
+                .catch(() => mostrarToast('❌ Error de conexión'))
+                .finally(() => { btn.disabled = false; btn.textContent = 'Verificar código'; });
+        });
+
+        document.getElementById('btnCambiarPass').addEventListener('click', () => {
+            const nueva = document.getElementById('nuevaPass').value.trim();
+            const repetir = document.getElementById('repetirPass').value.trim();
+            if (!nueva || !repetir) { mostrarToast('⚠️ Completá ambas contraseñas'); return; }
+            if (nueva !== repetir) { mostrarToast('⚠️ Las contraseñas no coinciden'); return; }
+            const btn = document.getElementById('btnCambiarPass');
+            btn.disabled = true; btn.textContent = 'Guardando...';
+            const fd = new FormData();
+            fd.append('ruta', 'cambiarPassword');
+            fd.append('email', emailRecuperacion);
+            fd.append('codigo', codigoRecuperacion);
+            fd.append('nueva', nueva);
+            fetch(SCRIPT_URL, { method: 'POST', body: fd })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.resultado === 'ok') {
+                        mostrarToast('✅ Contraseña actualizada');
+                        document.getElementById('formNuevaPass').classList.add('oculto');
+                        document.getElementById('formLogin').classList.remove('oculto');
+                    } else {
+                        mostrarToast('❌ ' + (data.mensaje || 'Error'));
+                    }
+                })
+                .catch(() => mostrarToast('❌ Error de conexión'))
+                .finally(() => { btn.disabled = false; btn.textContent = 'Guardar contraseña'; });
+        });
+
+        if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(() => {}); }
+    </script>
+</body>
+</html>

@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Turnos online · Elegí profesional</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#1e6f9f">
+    <link rel="apple-touch-icon" href="icon-192.png">
     <style>
         * { box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
         body { background: #f4f7fc; margin: 0; min-height: 100vh; padding: 2rem 1.5rem; display: flex; justify-content: center; align-items: flex-start; }
@@ -23,64 +26,67 @@
         .prof-card .btn-entrar { display: inline-block; margin-top: 1rem; font-size: 0.85rem; color: #1e6f9f; font-weight: 600; }
         .loading { text-align: center; padding: 3rem; color: #6e8eaa; font-size: 1rem; }
         .error-msg { background: #fde0e0; color: #9b2c2c; padding: 1rem 1.5rem; border-radius: 1rem; text-align: center; }
-        .no-profs { background: #f9fcff; border: 2px dashed #ccddee; border-radius: 1rem; padding: 2rem; text-align: center; color: #6e8eaa; }
+        .cerrar-sesion { position: fixed; top: 1rem; right: 1rem; background: white; border: 1px solid #bdd3e8; padding: 0.5rem 1rem; border-radius: 2rem; font-size: 0.8rem; cursor: pointer; color: #1f4e79; }
     </style>
 </head>
 <body>
+    <button class="cerrar-sesion" id="btnLogout">Cerrar sesión</button>
     <div class="home-container">
         <div class="header-top">
-            <img src="https://drive.google.com/file/d/1xGLZ4qoVljVqUkEZijHU5qLnuMc3YMLq/view?usp=sharing" alt="Logo" class="logo" onerror="this.style.display='none'">
-            <h1>📅 Turnos</h1>
+            <img src="LOGO_URL" alt="Logo" class="logo" onerror="this.style.display='none'">
+            <h1>📅 Turnos online</h1>
         </div>
         <div class="subtitle">Elegí el profesional con el que querés reservar tu turno.</div>
-        <div class="prof-grid" id="profGrid">
-            <div class="loading">Cargando profesionales...</div>
-        </div>
+        <div class="prof-grid" id="profGrid"><div class="loading">Cargando...</div></div>
     </div>
 
     <script>
-        (function(){
-            const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx7d-qUNU9FOaj98iRG9RJK8Fmkmu83Cf_xcNBHkVex-x1WmV9ml3uEdj-P0CF5j7H2/exec";
-            const grid = document.getElementById('profGrid');
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx7d-qUNU9FOaj98iRG9RJK8Fmkmu83Cf_xcNBHkVex-x1WmV9ml3uEdj-P0CF5j7H2/exec";
+        const token = localStorage.getItem('token');
+        const rol = localStorage.getItem('rol');
+        const profID = localStorage.getItem('profesionalID');
 
-            function hoyKey() {
-                const d = new Date();
-                return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-            }
+        if (!token) { window.location.href = 'login.html'; }
+        if (rol !== 'admin') { window.location.href = 'agenda.html?prof=' + encodeURIComponent(profID); }
 
-            fetch(SCRIPT_URL + '?ruta=profesionales')
-                .then(res => res.json())
-                .then(profs => {
-                    if (!Array.isArray(profs)) {
-                        grid.innerHTML = '<div class="error-msg">❌ Respuesta inválida del servidor.</div>';
-                        return;
-                    }
-                    if (profs.length === 0) {
-                        grid.innerHTML = '<div class="no-profs">No hay profesionales cargados todavía.<br>Agregalos desde el panel admin de la agenda.</div>';
-                        return;
-                    }
-                    const hoy = hoyKey();
-                    grid.innerHTML = profs.map(p => {
-                        const enLicencia = p.licenciaDesde && p.licenciaHasta && hoy >= p.licenciaDesde && hoy <= p.licenciaHasta;
-                        const inicial = (p.nombre || '?').charAt(0).toUpperCase();
-                        return `
-                            <a class="prof-card" href="agenda.html?prof=${encodeURIComponent(p.id)}">
-                                <div class="avatar">${inicial}</div>
-                                <h2>${p.nombre}</h2>
-                                <div class="esp">${p.especialidad || 'Sin especialidad'}</div>
-                                ${enLicencia
-                                    ? `<span class="licencia">🔴 De licencia hasta ${p.licenciaHasta}</span>`
-                                    : `<span class="libre">🟢 Disponible</span>`}
-                                <div class="btn-entrar">Ver agenda →</div>
-                            </a>
-                        `;
-                    }).join('');
-                })
-                .catch(err => {
-                    console.error(err);
-                    grid.innerHTML = '<div class="error-msg">❌ No se pudieron cargar los profesionales. Revisá la conexión con Google.</div>';
-                });
-        })();
+        const grid = document.getElementById('profGrid');
+
+        document.getElementById('btnLogout').addEventListener('click', () => {
+            const fd = new FormData();
+            fd.append('ruta', 'logout');
+            fd.append('token', token);
+            fetch(SCRIPT_URL, { method: 'POST', body: fd }).finally(() => {
+                localStorage.clear();
+                window.location.href = 'login.html';
+            });
+        });
+
+        function hoyKey() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+
+        fetch(SCRIPT_URL + '?ruta=profesionales&token=' + encodeURIComponent(token))
+            .then(r => r.json())
+            .then(profs => {
+                if (!Array.isArray(profs)) {
+                    grid.innerHTML = '<div class="error-msg">❌ Respuesta inválida del servidor. Abrí test.html para diagnosticar.</div>';
+                    return;
+                }
+                if (profs.length === 0) { grid.innerHTML = '<div class="loading">No hay profesionales cargados.</div>'; return; }
+                const hoy = hoyKey();
+                grid.innerHTML = profs.map(p => {
+                    const enLicencia = p.licenciaDesde && p.licenciaHasta && hoy >= p.licenciaDesde && hoy <= p.licenciaHasta;
+                    const inicial = (p.nombre || '?').charAt(0).toUpperCase();
+                    return `<a class="prof-card" href="agenda.html?prof=${encodeURIComponent(p.id)}">
+                        <div class="avatar">${inicial}</div>
+                        <h2>${p.nombre}</h2>
+                        <div class="esp">${p.especialidad || 'Sin especialidad'}</div>
+                        ${enLicencia ? `<span class="licencia">🔴 De licencia hasta ${p.licenciaHasta}</span>` : `<span class="libre">🟢 Disponible</span>`}
+                        <div class="btn-entrar">Ver agenda →</div>
+                    </a>`;
+                }).join('');
+            })
+            .catch(() => { grid.innerHTML = '<div class="error-msg">❌ Error de conexión. Abrí test.html para diagnosticar.</div>'; });
+
+        if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(() => {}); }
     </script>
 </body>
 </html>
