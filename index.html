@@ -35,7 +35,7 @@
             <h1>📅 Turnos online</h1>
         </div>
         <div class="subtitle">Elegí el profesional con el que querés reservar tu turno.</div>
-        <div class="prof-grid" id="profGrid"><div class="loading">Cargando...</div></div>
+        <div class="prof-grid" id="profGrid"><div class="loading">Cargando agendas...</div></div>
     </div>
 
     <script>
@@ -51,7 +51,7 @@
                     grid.innerHTML = '<div class="error-msg">❌ Respuesta inválida del servidor.</div>';
                     return;
                 }
-                if (profs.length === 0) { grid.innerHTML = '<div class="loading">No hay profesionales cargados.</div>'; return; }
+                if (profs.length === 0) { grid.innerHTML = '<div class="loading">No hay agendas cargadas.</div>'; return; }
                 const hoy = hoyKey();
                 grid.innerHTML = profs.map(p => {
                     const enLicencia = p.licenciaDesde && p.licenciaHasta && hoy >= p.licenciaDesde && hoy <= p.licenciaHasta;

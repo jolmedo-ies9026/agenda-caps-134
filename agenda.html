@@ -13,7 +13,7 @@
         .app-container { max-width: 1200px; width: 100%; background: white; border-radius: 2rem; box-shadow: 0 20px 35px -8px rgba(0,20,40,0.2); padding: 2rem; }
         .header-top { display: flex; align-items: center; gap: 1rem; margin-bottom: 0.5rem; flex-wrap: wrap; }
         .logo { height: 56px; width: auto; object-fit: contain; }
-        h1 { font-size: 1.8rem; font-weight: 600; color: #0b2b4e; margin: 0 0 0.3rem; display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+        h1 { font-size: 1.8rem; font-weight: 600; color: #0b2b4e; margin: 0 0 0.3rem; display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; cursor: default; user-select: none; }
         h1 span { background: #1e6f9f; color: white; font-size: 0.9rem; padding: 0.2rem 0.9rem; border-radius: 40px; font-weight: 400; }
         .subtitle { color: #46688a; margin-bottom: 1.5rem; border-left: 4px solid #1e6f9f; padding-left: 1rem; font-size: 0.95rem; }
         .week-nav { display: flex; align-items: center; justify-content: space-between; gap: 1rem; background: #eef3fa; padding: 1rem 1.5rem; border-radius: 1.5rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
@@ -92,7 +92,7 @@
 <body>
     <div class="app-container">
         <div class="header-top">
-            <img src="LOGO_URL" alt="Logo" class="logo" onerror="this.style.display='none'">
+            <img src="LOGO_URL" alt="Logo" class="logo" id="logoAdmin" onerror="this.style.display='none'">
             <h1 id="tituloAgenda">📅 Agenda <span>horarios por día</span></h1>
         </div>
         <div class="subtitle" id="subtituloAgenda">Cargando profesional...</div>
@@ -102,7 +102,7 @@
                 <button id="btnPrevWeek">◀ Semana anterior</button>
                 <button id="btnToday">Hoy</button>
                 <button id="btnNextWeek">Semana siguiente ▶</button>
-                <button id="btnAdmin">⚙️ Admin</button>
+                <!-- El botón de admin está oculto. Se accede con doble clic en el título o Shift+clic en el logo -->
             </div>
             <div class="month-selector">
                 <select id="selectMes" aria-label="Mes"></select>
@@ -208,7 +208,6 @@
         const btnPrevWeek = document.getElementById('btnPrevWeek');
         const btnNextWeek = document.getElementById('btnNextWeek');
         const btnToday = document.getElementById('btnToday');
-        const btnAdmin = document.getElementById('btnAdmin');
         const bookingPanel = document.getElementById('bookingPanel');
         const bookingSummary = document.getElementById('bookingSummary');
         const inputNombre = document.getElementById('inputNombre');
@@ -221,6 +220,7 @@
         const toast = document.getElementById('toast');
         const tituloAgenda = document.getElementById('tituloAgenda');
         const subtituloAgenda = document.getElementById('subtituloAgenda');
+        const logoAdmin = document.getElementById('logoAdmin');
 
         const adminOverlay = document.getElementById('adminOverlay');
         const adminTitle = document.getElementById('adminTitle');
@@ -524,7 +524,11 @@
         let toastTimeout;
         function mostrarToast(msg) { toast.textContent = msg; toast.classList.add('show'); clearTimeout(toastTimeout); toastTimeout = setTimeout(() => toast.classList.remove('show'), 2800); }
 
-        function abrirModalAdmin() {
+        // ---------- ACCESO OCULTO AL PANEL ADMIN ----------
+        // Doble clic en el título o Shift+clic en el logo abre el panel
+        let adminClicks = 0;
+        let adminTimer = null;
+        function activarAdmin() {
             adminOverlay.classList.add('active');
             adminTitle.textContent = '⚙️ Panel de administrador';
             adminSubtitle.textContent = 'Configurá los horarios o gestioná los profesionales.';
@@ -534,6 +538,14 @@
             document.getElementById('tabProfesionales').style.display = 'none';
             renderizarTablaConfig();
         }
+
+        tituloAgenda.addEventListener('dblclick', () => {
+            activarAdmin();
+        });
+        logoAdmin.addEventListener('click', (e) => {
+            if (e.shiftKey) activarAdmin();
+        });
+
         function cerrarModalAdmin() { adminOverlay.classList.remove('active'); }
 
         document.querySelectorAll('.admin-tab').forEach(tab => {
@@ -706,7 +718,6 @@
         btnProfLimpiar.addEventListener('click', limpiarFormProf);
         btnAdminCerrar.addEventListener('click', cerrarModalAdmin);
         btnAdminCerrar2.addEventListener('click', cerrarModalAdmin);
-        btnAdmin.addEventListener('click', abrirModalAdmin);
 
         btnPrevWeek.addEventListener('click', () => { fechaReferencia = addDays(fechaReferencia, -7); renderizarSemana(); });
         btnNextWeek.addEventListener('click', () => { fechaReferencia = addDays(fechaReferencia, 7); renderizarSemana(); });
