@@ -41,14 +41,20 @@
     </div>
 
     <script>
-        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx7d-qUNU9FOaj98iRG9RJK8Fmkmu83Cf_xcNBHkVex-x1WmV9ml3uEdj-P0CF5j7H2/exec";
+        // 🔽 REDIRECCIÓN INMEDIATA SI NO HAY TOKEN (antes de mostrar nada)
         const token = localStorage.getItem('token');
         const rol = localStorage.getItem('rol');
         const profID = localStorage.getItem('profesionalID');
 
-        if (!token) { window.location.href = 'login.html'; }
-        if (rol !== 'admin') { window.location.href = 'agenda.html?prof=' + encodeURIComponent(profID); }
+        if (!token) {
+            window.location.replace('login.html');
+        }
 
+        if (rol !== 'admin') {
+            window.location.replace('agenda.html?prof=' + encodeURIComponent(profID));
+        }
+
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx7d-qUNU9FOaj98iRG9RJK8Fmkmu83Cf_xcNBHkVex-x1WmV9ml3uEdj-P0CF5j7H2/exec";
         const grid = document.getElementById('profGrid');
 
         document.getElementById('btnLogout').addEventListener('click', () => {
@@ -57,7 +63,7 @@
             fd.append('token', token);
             fetch(SCRIPT_URL, { method: 'POST', body: fd }).finally(() => {
                 localStorage.clear();
-                window.location.href = 'login.html';
+                window.location.replace('login.html');
             });
         });
 
