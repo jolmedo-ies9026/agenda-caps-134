@@ -26,11 +26,9 @@
         .prof-card .btn-entrar { display: inline-block; margin-top: 1rem; font-size: 0.85rem; color: #1e6f9f; font-weight: 600; }
         .loading { text-align: center; padding: 3rem; color: #6e8eaa; font-size: 1rem; }
         .error-msg { background: #fde0e0; color: #9b2c2c; padding: 1rem 1.5rem; border-radius: 1rem; text-align: center; }
-        .cerrar-sesion { position: fixed; top: 1rem; right: 1rem; background: white; border: 1px solid #bdd3e8; padding: 0.5rem 1rem; border-radius: 2rem; font-size: 0.8rem; cursor: pointer; color: #1f4e79; }
     </style>
 </head>
 <body>
-    <button class="cerrar-sesion" id="btnLogout">Cerrar sesión</button>
     <div class="home-container">
         <div class="header-top">
             <img src="LOGO_URL" alt="Logo" class="logo" onerror="this.style.display='none'">
@@ -41,39 +39,16 @@
     </div>
 
     <script>
-        // 🔽 REDIRECCIÓN INMEDIATA SI NO HAY TOKEN (antes de mostrar nada)
-        const token = localStorage.getItem('token');
-        const rol = localStorage.getItem('rol');
-        const profID = localStorage.getItem('profesionalID');
-
-        if (!token) {
-            window.location.replace('login.html');
-        }
-
-        if (rol !== 'admin') {
-            window.location.replace('agenda.html?prof=' + encodeURIComponent(profID));
-        }
-
         const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx7d-qUNU9FOaj98iRG9RJK8Fmkmu83Cf_xcNBHkVex-x1WmV9ml3uEdj-P0CF5j7H2/exec";
         const grid = document.getElementById('profGrid');
 
-        document.getElementById('btnLogout').addEventListener('click', () => {
-            const fd = new FormData();
-            fd.append('ruta', 'logout');
-            fd.append('token', token);
-            fetch(SCRIPT_URL, { method: 'POST', body: fd }).finally(() => {
-                localStorage.clear();
-                window.location.replace('login.html');
-            });
-        });
-
         function hoyKey() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
 
-        fetch(SCRIPT_URL + '?ruta=profesionales&token=' + encodeURIComponent(token))
+        fetch(SCRIPT_URL + '?ruta=profesionales')
             .then(r => r.json())
             .then(profs => {
                 if (!Array.isArray(profs)) {
-                    grid.innerHTML = '<div class="error-msg">❌ Respuesta inválida del servidor. Abrí test.html para diagnosticar.</div>';
+                    grid.innerHTML = '<div class="error-msg">❌ Respuesta inválida del servidor.</div>';
                     return;
                 }
                 if (profs.length === 0) { grid.innerHTML = '<div class="loading">No hay profesionales cargados.</div>'; return; }
@@ -90,7 +65,7 @@
                     </a>`;
                 }).join('');
             })
-            .catch(() => { grid.innerHTML = '<div class="error-msg">❌ Error de conexión. Abrí test.html para diagnosticar.</div>'; });
+            .catch(() => { grid.innerHTML = '<div class="error-msg">❌ Error de conexión.</div>'; });
 
         if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(() => {}); }
     </script>
