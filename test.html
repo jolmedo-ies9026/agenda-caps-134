@@ -1,142 +1,184 @@
-const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx7d-qUNU9FOaj98iRG9RJK8Fmkmu83Cf_xcNBHkVex-x1WmV9ml3uEdj-P0CF5j7H2/exec";
-const results = document.getElementById('results');
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diagnóstico · Turnos</title>
+    <style>
+        * { box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+        body { background: #f4f7fc; margin: 0; padding: 1.5rem; display: flex; justify-content: center; }
+        .container { max-width: 800px; width: 100%; background: white; border-radius: 1.5rem; padding: 2rem; box-shadow: 0 20px 35px -8px rgba(0,20,40,0.2); }
+        h1 { color: #0b2b4e; margin: 0 0 0.5rem; }
+        .subtitle { color: #46688a; margin-bottom: 1.5rem; font-size: 0.95rem; }
+        .test-item { display: flex; align-items: flex-start; gap: 1rem; padding: 1rem; border-radius: 1rem; margin-bottom: 0.8rem; border: 1px solid #dfeaf5; background: #f9fcff; }
+        .test-item.ok { background: #e3f2e0; border-color: #c5e3bf; }
+        .test-item.error { background: #fde0e0; border-color: #f3c0c0; }
+        .test-item.wait { background: #fff3cd; border-color: #ffe69c; }
+        .icon { font-size: 1.4rem; min-width: 1.6rem; }
+        .info { flex: 1; }
+        .info h3 { margin: 0 0 0.3rem; color: #0b2b4e; font-size: 1rem; }
+        .info p { margin: 0; color: #46688a; font-size: 0.85rem; word-break: break-all; }
+        .info pre { margin: 0.5rem 0 0; background: #0b2b4e; color: #90e0ef; padding: 0.7rem; border-radius: 0.5rem; font-size: 0.75rem; overflow-x: auto; white-space: pre-wrap; }
+        button { padding: 0.7rem 1.5rem; border-radius: 2rem; border: none; background: #1e6f9f; color: white; font-weight: 600; cursor: pointer; font-size: 0.9rem; }
+        button:hover { background: #0f537a; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 1rem; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div>
+                <h1>🔍 Diagnóstico</h1>
+                <div class="subtitle">Prueba cada parte del sistema para ver qué falla.</div>
+            </div>
+            <button id="btnRun">Ejecutar pruebas</button>
+        </div>
+        <div id="results"></div>
+    </div>
 
-function addTest(name, status, detail) {
-    const div = document.createElement('div');
-    div.className = 'test-item ' + status;
-    const icon = status === 'ok' ? '✅' : (status === 'error' ? '❌' : '⏳');
-    div.innerHTML = `<div class="icon">${icon}</div><div class="info"><h3>${name}</h3><p>${detail || ''}</p></div>`;
-    results.appendChild(div);
-    return div;
-}
+    <script>
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx7d-qUNU9FOaj98iRG9RJK8Fmkmu83Cf_xcNBHkVex-x1WmV9ml3uEdj-P0CF5j7H2/exec";
+        const results = document.getElementById('results');
 
-async function runTests() {
-    results.innerHTML = '';
-
-    // 1. URL del script
-    const t1 = addTest('1. URL del script configurada', 'wait', 'Verificando...');
-    if (SCRIPT_URL && SCRIPT_URL.includes('script.google.com')) {
-        t1.className = 'test-item ok';
-        t1.querySelector('.info p').textContent = 'URL válida: ' + SCRIPT_URL.slice(0, 60) + '...';
-    } else {
-        t1.className = 'test-item error';
-        t1.querySelector('.info p').textContent = 'La URL del script está vacía o mal configurada.';
-        return;
-    }
-
-    // 2. LOGIN PRIMERO (para obtener token)
-    const t2 = addTest('2. Login con usuario "alejandro"', 'wait', 'Probando...');
-    let token = localStorage.getItem('token');
-    try {
-        const fd = new FormData();
-        fd.append('ruta', 'login');
-        fd.append('usuario', 'alejandro');
-        fd.append('password', '1234');
-        const res = await fetch(SCRIPT_URL, { method: 'POST', body: fd });
-        const data = await res.json();
-        if (data.resultado === 'ok') {
-            token = data.token;
-            localStorage.setItem('token', token);
-            localStorage.setItem('usuario', data.usuario);
-            localStorage.setItem('rol', data.rol);
-            localStorage.setItem('profesionalID', data.profesionalID);
-            t2.className = 'test-item ok';
-            t2.querySelector('.info p').textContent = 'Login exitoso. Rol: ' + data.rol + ', ProfesionalID: ' + data.profesionalID + ' (token guardado)';
-        } else {
-            t2.className = 'test-item error';
-            t2.querySelector('.info p').textContent = 'Falló: ' + (data.mensaje || 'Error');
+        function addTest(name, status, detail) {
+            const div = document.createElement('div');
+            div.className = 'test-item ' + status;
+            const icon = status === 'ok' ? '✅' : (status === 'error' ? '❌' : '⏳');
+            div.innerHTML = `<div class="icon">${icon}</div><div class="info"><h3>${name}</h3><p>${detail || ''}</p></div>`;
+            results.appendChild(div);
+            return div;
         }
-    } catch (err) {
-        t2.className = 'test-item error';
-        t2.querySelector('.info p').textContent = 'Error de conexión: ' + err.message;
-    }
 
-    // 3. Verificar token
-    const t3 = addTest('3. Token de sesión', 'wait', 'Verificando...');
-    token = localStorage.getItem('token');
-    if (token) {
-        t3.className = 'test-item ok';
-        t3.querySelector('.info p').textContent = 'Token encontrado: ' + token.slice(0, 20) + '...';
-    } else {
-        t3.className = 'test-item error';
-        t3.querySelector('.info p').textContent = 'NO hay token. El login falló.';
-    }
+        async function runTests() {
+            results.innerHTML = '';
 
-    // 4. Ruta sin token
-    const t4 = addTest('4. Ruta profesionales SIN token', 'wait', 'Probando...');
-    try {
-        const res = await fetch(SCRIPT_URL + '?ruta=profesionales');
-        const data = await res.json();
-        if (data.error === 'No autorizado') {
-            t4.className = 'test-item ok';
-            t4.querySelector('.info p').textContent = 'El backend exige token correctamente.';
-        } else {
-            t4.className = 'test-item error';
-            t4.querySelector('.info p').textContent = 'El backend NO exige token. ¿Reimplementaste el script?';
-        }
-    } catch (err) {
-        t4.className = 'test-item error';
-        t4.querySelector('.info p').textContent = 'Error: ' + err.message;
-    }
-
-    // 5. Ruta con token
-    if (token) {
-        const t5 = addTest('5. Ruta profesionales CON token', 'wait', 'Probando...');
-        try {
-            const res = await fetch(SCRIPT_URL + '?ruta=profesionales&token=' + encodeURIComponent(token));
-            const data = await res.json();
-            if (Array.isArray(data)) {
-                t5.className = 'test-item ok';
-                t5.querySelector('.info p').textContent = 'Devolvió ' + data.length + ' profesionales.';
-            } else if (data.error) {
-                t5.className = 'test-item error';
-                t5.querySelector('.info p').textContent = 'Error: ' + data.error;
-            }
-        } catch (err) {
-            t5.className = 'test-item error';
-            t5.querySelector('.info p').textContent = 'Error: ' + err.message;
-        }
-    }
-
-    // 6. Config
-    if (token) {
-        const t6 = addTest('6. Ruta config (ALEDURAN)', 'wait', 'Probando...');
-        try {
-            const res = await fetch(SCRIPT_URL + '?ruta=config&prof=ALEDURAN&token=' + encodeURIComponent(token));
-            const data = await res.json();
-            if (data.error) {
-                t6.className = 'test-item error';
-                t6.querySelector('.info p').textContent = 'Error: ' + data.error;
+            // 1. URL del script
+            const t1 = addTest('1. URL del script configurada', 'wait', 'Verificando...');
+            if (SCRIPT_URL && SCRIPT_URL.includes('script.google.com')) {
+                t1.className = 'test-item ok';
+                t1.querySelector('.info p').textContent = 'URL válida: ' + SCRIPT_URL.slice(0, 60) + '...';
             } else {
-                const abiertos = Object.values(data).filter(d => d.abierto).length;
-                t6.className = 'test-item ok';
-                t6.querySelector('.info p').textContent = 'Configuración OK. Días abiertos: ' + abiertos + ' de 7.';
+                t1.className = 'test-item error';
+                t1.querySelector('.info p').textContent = 'La URL del script está vacía o mal configurada.';
+                return;
             }
-        } catch (err) {
-            t6.className = 'test-item error';
-            t6.querySelector('.info p').textContent = 'Error: ' + err.message;
-        }
-    }
 
-    // 7. Turnos
-    if (token) {
-        const t7 = addTest('7. Ruta turnos (ALEDURAN)', 'wait', 'Probando...');
-        try {
-            const res = await fetch(SCRIPT_URL + '?ruta=turnos&prof=ALEDURAN&token=' + encodeURIComponent(token));
-            const data = await res.json();
-            if (data.error) {
-                t7.className = 'test-item error';
-                t7.querySelector('.info p').textContent = 'Error: ' + data.error;
-            } else if (Array.isArray(data)) {
-                t7.className = 'test-item ok';
-                t7.querySelector('.info p').textContent = 'Turnos cargados: ' + data.length;
+            // 2. LOGIN PRIMERO (para obtener token)
+            const t2 = addTest('2. Login con usuario "alejandro"', 'wait', 'Probando...');
+            let token = localStorage.getItem('token');
+            try {
+                const fd = new FormData();
+                fd.append('ruta', 'login');
+                fd.append('usuario', 'alejandro');
+                fd.append('password', '1234');
+                const res = await fetch(SCRIPT_URL, { method: 'POST', body: fd });
+                const data = await res.json();
+                if (data.resultado === 'ok') {
+                    token = data.token;
+                    localStorage.setItem('token', token);
+                    localStorage.setItem('usuario', data.usuario);
+                    localStorage.setItem('rol', data.rol);
+                    localStorage.setItem('profesionalID', data.profesionalID);
+                    t2.className = 'test-item ok';
+                    t2.querySelector('.info p').textContent = 'Login exitoso. Rol: ' + data.rol + ', ProfesionalID: ' + data.profesionalID + ' (token guardado)';
+                } else {
+                    t2.className = 'test-item error';
+                    t2.querySelector('.info p').textContent = 'Falló: ' + (data.mensaje || 'Error');
+                }
+            } catch (err) {
+                t2.className = 'test-item error';
+                t2.querySelector('.info p').textContent = 'Error de conexión: ' + err.message;
             }
-        } catch (err) {
-            t7.className = 'test-item error';
-            t7.querySelector('.info p').textContent = 'Error: ' + err.message;
-        }
-    }
-}
 
-document.getElementById('btnRun').addEventListener('click', runTests);
-runTests();
+            // 3. Verificar token
+            const t3 = addTest('3. Token de sesión', 'wait', 'Verificando...');
+            token = localStorage.getItem('token');
+            if (token) {
+                t3.className = 'test-item ok';
+                t3.querySelector('.info p').textContent = 'Token encontrado: ' + token.slice(0, 20) + '...';
+            } else {
+                t3.className = 'test-item error';
+                t3.querySelector('.info p').textContent = 'NO hay token. El login falló.';
+            }
+
+            // 4. Ruta sin token
+            const t4 = addTest('4. Ruta profesionales SIN token', 'wait', 'Probando...');
+            try {
+                const res = await fetch(SCRIPT_URL + '?ruta=profesionales');
+                const data = await res.json();
+                if (data.error === 'No autorizado') {
+                    t4.className = 'test-item ok';
+                    t4.querySelector('.info p').textContent = 'El backend exige token correctamente.';
+                } else {
+                    t4.className = 'test-item error';
+                    t4.querySelector('.info p').textContent = 'El backend NO exige token. ¿Reimplementaste el script?';
+                }
+            } catch (err) {
+                t4.className = 'test-item error';
+                t4.querySelector('.info p').textContent = 'Error: ' + err.message;
+            }
+
+            // 5. Ruta con token
+            if (token) {
+                const t5 = addTest('5. Ruta profesionales CON token', 'wait', 'Probando...');
+                try {
+                    const res = await fetch(SCRIPT_URL + '?ruta=profesionales&token=' + encodeURIComponent(token));
+                    const data = await res.json();
+                    if (Array.isArray(data)) {
+                        t5.className = 'test-item ok';
+                        t5.querySelector('.info p').textContent = 'Devolvió ' + data.length + ' profesionales.';
+                    } else if (data.error) {
+                        t5.className = 'test-item error';
+                        t5.querySelector('.info p').textContent = 'Error: ' + data.error;
+                    }
+                } catch (err) {
+                    t5.className = 'test-item error';
+                    t5.querySelector('.info p').textContent = 'Error: ' + err.message;
+                }
+            }
+
+            // 6. Config
+            if (token) {
+                const t6 = addTest('6. Ruta config (ALEDURAN)', 'wait', 'Probando...');
+                try {
+                    const res = await fetch(SCRIPT_URL + '?ruta=config&prof=ALEDURAN&token=' + encodeURIComponent(token));
+                    const data = await res.json();
+                    if (data.error) {
+                        t6.className = 'test-item error';
+                        t6.querySelector('.info p').textContent = 'Error: ' + data.error;
+                    } else {
+                        const abiertos = Object.values(data).filter(d => d.abierto).length;
+                        t6.className = 'test-item ok';
+                        t6.querySelector('.info p').textContent = 'Configuración OK. Días abiertos: ' + abiertos + ' de 7.';
+                    }
+                } catch (err) {
+                    t6.className = 'test-item error';
+                    t6.querySelector('.info p').textContent = 'Error: ' + err.message;
+                }
+            }
+
+            // 7. Turnos
+            if (token) {
+                const t7 = addTest('7. Ruta turnos (ALEDURAN)', 'wait', 'Probando...');
+                try {
+                    const res = await fetch(SCRIPT_URL + '?ruta=turnos&prof=ALEDURAN&token=' + encodeURIComponent(token));
+                    const data = await res.json();
+                    if (data.error) {
+                        t7.className = 'test-item error';
+                        t7.querySelector('.info p').textContent = 'Error: ' + data.error;
+                    } else if (Array.isArray(data)) {
+                        t7.className = 'test-item ok';
+                        t7.querySelector('.info p').textContent = 'Turnos cargados: ' + data.length;
+                    }
+                } catch (err) {
+                    t7.className = 'test-item error';
+                    t7.querySelector('.info p').textContent = 'Error: ' + err.message;
+                }
+            }
+        }
+
+        document.getElementById('btnRun').addEventListener('click', runTests);
+        runTests();
+    </script>
+</body>
+</html>
