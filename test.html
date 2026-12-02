@@ -118,26 +118,31 @@
             }
 
             // 5. Probar hoja Usuarios (login)
-            const t5 = addTest('5. Login con usuario "alejandro"', 'wait', 'Probando...');
-            try {
-                const fd = new FormData();
-                fd.append('ruta', 'login');
-                fd.append('usuario', 'alejandro');
-                fd.append('password', '1234');
-                const res = await fetch(SCRIPT_URL, { method: 'POST', body: fd });
-                const data = await res.json();
-                if (data.resultado === 'ok') {
-                    t5.className = 'test-item ok';
-                    t5.querySelector('.info p').textContent = 'Login exitoso. Rol: ' + data.rol + ', ProfesionalID: ' + data.profesionalID;
-                } else {
-                    t5.className = 'test-item error';
-                    t5.querySelector('.info p').textContent = 'Falló: ' + (data.mensaje || 'Error desconocido');
-                    t5.querySelector('.info').innerHTML += `<pre>Verificá la hoja "Usuarios" y que la contraseña esté hasheada.\n\nRespuesta: ${JSON.stringify(data, null, 2)}</pre>`;
-                }
-            } catch (err) {
-                t5.className = 'test-item error';
-                t5.querySelector('.info p').textContent = 'Error de conexión: ' + err.message;
-            }
+const t5 = addTest('5. Login con usuario "alejandro"', 'wait', 'Probando...');
+try {
+    const fd = new FormData();
+    fd.append('ruta', 'login');
+    fd.append('usuario', 'alejandro');
+    fd.append('password', '1234');
+    const res = await fetch(SCRIPT_URL, { method: 'POST', body: fd });
+    const data = await res.json();
+    if (data.resultado === 'ok') {
+        t5.className = 'test-item ok';
+        t5.querySelector('.info p').textContent = 'Login exitoso. Rol: ' + data.rol + ', ProfesionalID: ' + data.profesionalID;
+        // 👇 GUARDAR TOKEN Y DATOS EN LOCALSTORAGE
+        localStorage.setItem('token', data.token);
+        localStorage.setItem('usuario', data.usuario);
+        localStorage.setItem('rol', data.rol);
+        localStorage.setItem('profesionalID', data.profesionalID);
+        t5.querySelector('.info p').textContent += ' (token guardado)';
+    } else {
+        t5.className = 'test-item error';
+        t5.querySelector('.info p').textContent = 'Falló: ' + (data.mensaje || 'Error desconocido');
+    }
+} catch (err) {
+    t5.className = 'test-item error';
+    t5.querySelector('.info p').textContent = 'Error de conexión: ' + err.message;
+}
 
             // 6. Probar ruta config
             if (token) {
