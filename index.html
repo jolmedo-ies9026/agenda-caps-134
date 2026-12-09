@@ -3,36 +3,31 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Portal de Turnos · Login</title>
+    <title>Portal de Turnos · Agendas</title>
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#1e6f9f">
     <link rel="apple-touch-icon" href="icon-192.png">
     <style>
         * { box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
-        body { background: #f4f7fc; margin: 0; min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 1.5rem; }
-        .login-box { background: white; border-radius: 2rem; box-shadow: 0 20px 35px -8px rgba(0,20,40,0.2); padding: 2.5rem; width: 100%; max-width: 400px; }
-        .logo { display: block; margin: 0 auto 1.5rem; height: 80px; width: auto; object-fit: contain; }
-        h1 { text-align: center; color: #0b2b4e; font-size: 1.5rem; margin: 0 0 1.5rem; }
-        .field { display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 1rem; }
-        .field label { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; color: #1f4e79; }
-        .field input { padding: 0.7rem 0.9rem; border: 1px solid #bdd3e8; border-radius: 0.8rem; font-size: 0.95rem; outline: none; }
-        .field input:focus { border-color: #1e6f9f; box-shadow: 0 0 0 3px rgba(30,111,159,0.15); }
-        button { width: 100%; padding: 0.8rem; border-radius: 2rem; font-weight: 600; font-size: 0.95rem; cursor: pointer; border: none; background: #1e6f9f; color: white; transition: 0.15s; }
-        button:hover { background: #0f537a; }
-        button:disabled { opacity: 0.5; cursor: not-allowed; }
-        .toast { position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%) translateY(120px); background: #0b2b4e; color: white; padding: 0.8rem 1.6rem; border-radius: 2rem; font-size: 0.9rem; transition: transform 0.25s; z-index: 999; }
-        .toast.show { transform: translateX(-50%) translateY(0); }
-        .hidden { display: none !important; }
-        /* Estilos para la lista de profesionales (después del login) */
-        .prof-list-container { max-width: 1000px; width: 100%; }
-        .prof-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.2rem; margin-top: 2rem; }
+        body { background: #f4f7fc; margin: 0; min-height: 100vh; padding: 2rem 1.5rem; display: flex; justify-content: center; align-items: flex-start; }
+        .home-container { max-width: 1000px; width: 100%; }
+        .header-top { display: flex; align-items: center; gap: 1rem; margin-bottom: 0.5rem; flex-wrap: wrap; }
+        .logo { height: 56px; width: auto; object-fit: contain; }
+        h1 { font-size: 2rem; font-weight: 600; color: #0b2b4e; margin: 0 0 0.3rem; }
+        .subtitle { color: #46688a; margin-bottom: 2rem; border-left: 4px solid #1e6f9f; padding-left: 1rem; }
+        .prof-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.2rem; }
         .prof-card { background: white; border-radius: 1.5rem; padding: 1.8rem; box-shadow: 0 10px 25px -10px rgba(0,20,40,0.15); border: 1px solid #dfeaf5; transition: 0.2s; }
+        .prof-card:hover { transform: translateY(-3px); box-shadow: 0 15px 30px -10px rgba(30,111,159,0.3); border-color: #1e6f9f; }
         .prof-card .avatar { width: 64px; height: 64px; border-radius: 50%; background: #1e6f9f; color: white; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; font-weight: 700; margin-bottom: 1rem; }
         .prof-card h2 { margin: 0 0 0.3rem; color: #0b2b4e; font-size: 1.2rem; }
         .prof-card .esp { color: #46688a; font-size: 0.9rem; margin-bottom: 0.8rem; }
         .prof-card .licencia { font-size: 0.8rem; color: #b13e3e; background: #fde0e0; padding: 0.25rem 0.8rem; border-radius: 2rem; display: inline-block; }
         .prof-card .libre { font-size: 0.8rem; color: #24602a; background: #e3f2e0; padding: 0.25rem 0.8rem; border-radius: 2rem; display: inline-block; }
-        /* Modal Chat */
+        .loading { text-align: center; padding: 3rem; color: #6e8eaa; font-size: 1rem; }
+        .error-msg { background: #fde0e0; color: #9b2c2c; padding: 1rem 1.5rem; border-radius: 1rem; text-align: center; }
+        .toast { position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%) translateY(120px); background: #0b2b4e; color: white; padding: 0.8rem 1.6rem; border-radius: 2rem; font-size: 0.9rem; transition: transform 0.25s; z-index: 999; }
+        .toast.show { transform: translateX(-50%) translateY(0); }
+        /* Chat */
         .chat-overlay { position: fixed; inset: 0; background: rgba(11,43,78,0.55); display: none; align-items: center; justify-content: center; padding: 1rem; z-index: 1000; }
         .chat-overlay.active { display: flex; }
         .chat-modal { background: white; border-radius: 1.5rem; padding: 1.5rem; width: 100%; max-width: 500px; max-height: 80vh; display: flex; flex-direction: column; }
@@ -56,29 +51,18 @@
         .chat-input-row input:focus { border-color: #1e6f9f; box-shadow: 0 0 0 3px rgba(30,111,159,0.15); }
         .chat-input-row button { padding: 0.7rem 1.2rem; border-radius: 2rem; background: #1e6f9f; color: white; border: none; cursor: pointer; font-weight: 500; }
         .chat-input-row button:hover { background: #0f537a; }
-        .hidden { display: none !important; }
     </style>
 </head>
 <body>
-    <!-- Vista Login -->
-    <div class="login-box" id="loginView">
-        <img src="LOGO_URL" alt="Logo" class="logo" onerror="this.style.display='none'">
-        <h1>Portal de Turnos</h1>
-        <div class="field"><label>Usuario</label><input type="text" id="usuario" placeholder="Tu usuario"></div>
-        <div class="field"><label>Contraseña</label><input type="password" id="password" placeholder="Tu contraseña"></div>
-        <button id="btnLogin">Ingresar</button>
-    </div>
-
-    <!-- Vista Lista de Profesionales (después del login) -->
-    <div class="prof-list-container hidden" id="profView">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
-            <h1 style="color:#0b2b4e; margin:0;">📅 Agenda de profesionales</h1>
-            <button id="btnLogout" style="width:auto; padding:0.5rem 1rem; font-size:0.85rem; background:white; border:1px solid #bdd3e8; color:#1f4e79;">Cerrar sesión</button>
+    <div class="home-container">
+        <div class="header-top">
+            <img src="LOGO_URL" alt="Logo" class="logo" onerror="this.style.display='none'">
+            <h1>📅 Turnos online</h1>
         </div>
-        <div class="prof-grid" id="profGrid"></div>
+        <div class="subtitle">Elegí el profesional con el que querés reservar tu turno.</div>
+        <div class="prof-grid" id="profGrid"><div class="loading">Cargando agendas...</div></div>
     </div>
 
-    <!-- Modal Chat -->
     <div class="chat-overlay" id="chatOverlay">
         <div class="chat-modal">
             <div class="chat-header">
@@ -105,56 +89,22 @@
         let toastTimeout;
         function mostrarToast(msg) { toast.textContent = msg; toast.classList.add('show'); clearTimeout(toastTimeout); toastTimeout = setTimeout(() => toast.classList.remove('show'), 2800); }
 
-        // ---------- LOGIN ----------
-        document.getElementById('btnLogin').addEventListener('click', () => {
-            const usuario = document.getElementById('usuario').value.trim();
-            const password = document.getElementById('password').value.trim();
-            if (!usuario || !password) { mostrarToast('⚠️ Completá usuario y contraseña'); return; }
-            const btn = document.getElementById('btnLogin');
-            btn.disabled = true; btn.textContent = 'Ingresando...';
-            const fd = new FormData();
-            fd.append('ruta', 'login');
-            fd.append('usuario', usuario);
-            fd.append('password', password);
-            fetch(SCRIPT_URL, { method: 'POST', body: fd })
-                .then(r => r.json())
-                .then(data => {
-                    if (data.resultado === 'ok') {
-                        localStorage.setItem('usuario', data.usuario);
-                        localStorage.setItem('profesionalID', data.profesionalID);
-                        // Mostrar la lista de profesionales en el portal
-                        document.getElementById('loginView').classList.add('hidden');
-                        document.getElementById('profView').classList.remove('hidden');
-                        cargarProfesionales();
-                    } else {
-                        mostrarToast('❌ ' + (data.mensaje || 'Credenciales inválidas'));
-                    }
-                })
-                .catch(() => mostrarToast('❌ Error de conexión'))
-                .finally(() => { btn.disabled = false; btn.textContent = 'Ingresar'; });
-        });
+        function hoyKey() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
 
-        // ---------- LOGOUT ----------
-        document.getElementById('btnLogout').addEventListener('click', () => {
-            localStorage.removeItem('usuario');
-            localStorage.removeItem('profesionalID');
-            document.getElementById('profView').classList.add('hidden');
-            document.getElementById('loginView').classList.remove('hidden');
-            document.getElementById('usuario').value = '';
-            document.getElementById('password').value = '';
-        });
-
-        // ---------- CARGAR PROFESIONALES ----------
         function cargarProfesionales() {
             fetch(SCRIPT_URL + '?ruta=profesionales')
                 .then(r => r.json())
                 .then(profs => {
                     const grid = document.getElementById('profGrid');
                     if (!Array.isArray(profs)) {
-                        grid.innerHTML = '<div style="color:#b13e3e; text-align:center;">❌ Error al cargar profesionales.</div>';
+                        grid.innerHTML = '<div class="error-msg">❌ Error al cargar profesionales.</div>';
                         return;
                     }
-                    const hoy = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; })();
+                    if (profs.length === 0) {
+                        grid.innerHTML = '<div class="loading">No hay profesionales cargados.</div>';
+                        return;
+                    }
+                    const hoy = hoyKey();
                     grid.innerHTML = profs.map(p => {
                         const enLicencia = p.licenciaDesde && p.licenciaHasta && hoy >= p.licenciaDesde && hoy <= p.licenciaHasta;
                         const inicial = (p.nombre || '?').charAt(0).toUpperCase();
@@ -172,11 +122,10 @@
                     }).join('');
                 })
                 .catch(() => {
-                    document.getElementById('profGrid').innerHTML = '<div style="color:#b13e3e; text-align:center;">❌ Error de conexión.</div>';
+                    document.getElementById('profGrid').innerHTML = '<div class="error-msg">❌ Error de conexión.</div>';
                 });
         }
 
-        // ---------- AVISAR SALA DE ESPERA ----------
         function avisarSalaEspera(profId) {
             const fd = new FormData();
             fd.append('ruta', 'mensaje');
@@ -192,7 +141,6 @@
                 .catch(() => mostrarToast('❌ Error de conexión.'));
         }
 
-        // ---------- CHAT DEL PORTAL ----------
         let chatProfIdActual = null;
         function abrirChat(profId, profNombre) {
             chatProfIdActual = profId;
@@ -254,12 +202,7 @@
 
         setInterval(() => { if (chatProfIdActual) cargarMensajesPortal(); }, 15000);
 
-        // Si ya hay sesión, mostrar la lista directamente
-        if (localStorage.getItem('usuario')) {
-            document.getElementById('loginView').classList.add('hidden');
-            document.getElementById('profView').classList.remove('hidden');
-            cargarProfesionales();
-        }
+        cargarProfesionales();
 
         if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(() => {}); }
     </script>
