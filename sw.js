@@ -1,4 +1,4 @@
-const CACHE_NAME = 'turnos-v6';
+const CACHE_NAME = 'turnos-v7';
 const ARCHIVOS = [
   './login.html',
   './index.html',
