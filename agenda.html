@@ -19,7 +19,7 @@
         .week-nav { display: flex; align-items: center; justify-content: space-between; gap: 1rem; background: #eef3fa; padding: 1rem 1.5rem; border-radius: 1.5rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
         .week-nav .nav-buttons { display: flex; gap: 0.6rem; flex-wrap: wrap; }
         .week-nav .week-label { font-weight: 700; color: #0b2b4e; font-size: 1.05rem; }
-        button { border: none; padding: 0.65rem 1.3rem; border-radius: 2rem; font-weight: 500; font-size: 0.9rem; cursor: pointer; background: white; border: 1px solid #bdd3e8; color: #1f4e79; transition: 0.15s; }
+        button { border: none; padding: 0.65rem 1.3rem; border-radius: 2rem; font-weight: 500; font-size: 0.9rem; cursor: pointer; background: white; border: 1px solid #bdd3e8; color: #1f4e79; transition: 0.15s; position: relative; }
         button.primary { background: #1e6f9f; border-color: #1e6f9f; color: white; }
         button.primary:hover { background: #0f537a; }
         button:hover { background: #e2ecf9; }
@@ -87,6 +87,31 @@
         .month-selector select { padding: 0.6rem 0.9rem; border: 1px solid #bdd3e8; border-radius: 2rem; font-size: 0.9rem; background: white; color: #1f4e79; font-weight: 500; cursor: pointer; outline: none; }
         .month-selector select:focus { border-color: #1e6f9f; box-shadow: 0 0 0 3px rgba(30,111,159,0.15); }
         @media (max-width: 560px) { .week-grid { grid-template-columns: 1fr; } .app-container { padding: 1.2rem; } .config-table { font-size: 0.75rem; } .config-table td input[type="number"], .config-table td input[type="time"], .config-table td input[type="text"] { width: 65px; } }
+        /* Chat */
+        .chat-overlay { position: fixed; inset: 0; background: rgba(11,43,78,0.55); display: none; align-items: center; justify-content: center; padding: 1rem; z-index: 1000; }
+        .chat-overlay.active { display: flex; }
+        .chat-modal { background: white; border-radius: 1.5rem; padding: 1.5rem; width: 100%; max-width: 500px; max-height: 80vh; display: flex; flex-direction: column; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.4); }
+        .chat-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+        .chat-header h2 { margin: 0; color: #0b2b4e; font-size: 1.2rem; }
+        .chat-close { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: #46688a; padding: 0; line-height: 1; }
+        .chat-mensajes { flex: 1; overflow-y: auto; background: #f9fcff; border-radius: 0.8rem; padding: 1rem; margin-bottom: 1rem; min-height: 200px; max-height: 400px; }
+        .chat-msg { margin-bottom: 0.7rem; display: flex; }
+        .chat-msg.paciente { justify-content: flex-start; }
+        .chat-msg.profesional { justify-content: flex-end; }
+        .chat-msg.secretaria { justify-content: flex-start; }
+        .chat-burbuja { display: inline-block; padding: 0.5rem 0.9rem; border-radius: 1rem; max-width: 80%; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .chat-msg.paciente .chat-burbuja { background: white; color: #0b2b4e; }
+        .chat-msg.profesional .chat-burbuja { background: #1e6f9f; color: white; }
+        .chat-msg.secretaria .chat-burbuja { background: #e58e26; color: white; }
+        .chat-burbuja .chat-de { font-size: 0.7rem; opacity: 0.7; margin-bottom: 0.2rem; }
+        .chat-burbuja .chat-texto { font-size: 0.9rem; }
+        .chat-burbuja .chat-fecha { font-size: 0.65rem; opacity: 0.6; margin-top: 0.2rem; }
+        .chat-input-row { display: flex; gap: 0.5rem; }
+        .chat-input-row input { flex: 1; padding: 0.7rem; border: 1px solid #bdd3e8; border-radius: 2rem; outline: none; font-size: 0.9rem; }
+        .chat-input-row input:focus { border-color: #1e6f9f; box-shadow: 0 0 0 3px rgba(30,111,159,0.15); }
+        .chat-input-row button { padding: 0.7rem 1.2rem; border-radius: 2rem; background: #1e6f9f; color: white; border: none; cursor: pointer; font-weight: 500; }
+        .chat-input-row button:hover { background: #0f537a; }
+        .chat-badge { display: none; position: absolute; top: -5px; right: -5px; background: #e58e26; color: white; border-radius: 50%; width: 18px; height: 18px; font-size: 11px; line-height: 18px; text-align: center; font-weight: 700; }
     </style>
 </head>
 <body>
@@ -102,7 +127,7 @@
                 <button id="btnPrevWeek">◀ Semana anterior</button>
                 <button id="btnToday">Hoy</button>
                 <button id="btnNextWeek">Semana siguiente ▶</button>
-                <!-- El botón de admin está oculto. Se accede con doble clic en el título o Shift+clic en el logo -->
+                <button id="btnChat">💬 Chat <span id="chatBadge" class="chat-badge">0</span></button>
             </div>
             <div class="month-selector">
                 <select id="selectMes" aria-label="Mes"></select>
@@ -134,17 +159,13 @@
         <div class="admin-modal">
             <h2 id="adminTitle">⚙️ Panel de administrador</h2>
             <p id="adminSubtitle">Configurá los horarios o gestioná los profesionales.</p>
-
             <div class="admin-tabs">
                 <button class="admin-tab active" data-tab="horarios">Horarios</button>
                 <button class="admin-tab" data-tab="profesionales">Profesionales</button>
             </div>
-
             <div id="tabHorarios">
                 <table class="config-table">
-                    <thead>
-                        <tr><th>Día</th><th>Abierto</th><th>Inicio</th><th>Fin</th><th>Intervalo</th></tr>
-                    </thead>
+                    <thead><tr><th>Día</th><th>Abierto</th><th>Inicio</th><th>Fin</th><th>Intervalo</th></tr></thead>
                     <tbody id="configTableBody"></tbody>
                 </table>
                 <div class="admin-hint">Estos valores se guardan en la planilla de Google y se aplican a todos los dispositivos.</div>
@@ -153,7 +174,6 @@
                     <button id="btnAdminGuardar" class="primary">💾 Guardar cambios</button>
                 </div>
             </div>
-
             <div id="tabProfesionales" style="display:none;">
                 <div class="prof-form">
                     <div class="field"><label>ID (sin espacios)</label><input type="text" id="profId" placeholder="ej: prof1"></div>
@@ -167,9 +187,23 @@
                     <button id="btnProfLimpiar">Limpiar</button>
                 </div>
                 <div class="prof-list" id="profList"></div>
-                <div class="actions">
-                    <button id="btnAdminCerrar2">Cerrar</button>
-                </div>
+                <div class="actions"><button id="btnAdminCerrar2">Cerrar</button></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="chat-overlay" id="chatOverlay">
+        <div class="chat-modal">
+            <div class="chat-header">
+                <h2>💬 Chat</h2>
+                <button class="chat-close" id="btnCerrarChat">✕</button>
+            </div>
+            <div class="chat-mensajes" id="chatMensajes">
+                <div style="text-align:center; color:#6e8eaa; font-size:0.85rem;">Cargando mensajes...</div>
+            </div>
+            <div class="chat-input-row">
+                <input type="text" id="chatInput" placeholder="Escribí un mensaje...">
+                <button id="btnEnviarChat">Enviar</button>
             </div>
         </div>
     </div>
@@ -202,6 +236,7 @@
         fechaReferencia.setHours(0,0,0,0);
         let turnoSeleccionado = null;
         let fechaSeleccionadaParaLista = null;
+        let chatInterval = null;
 
         const weekGrid = document.getElementById('weekGrid');
         const weekLabel = document.getElementById('weekLabel');
@@ -221,7 +256,6 @@
         const tituloAgenda = document.getElementById('tituloAgenda');
         const subtituloAgenda = document.getElementById('subtituloAgenda');
         const logoAdmin = document.getElementById('logoAdmin');
-
         const adminOverlay = document.getElementById('adminOverlay');
         const adminTitle = document.getElementById('adminTitle');
         const adminSubtitle = document.getElementById('adminSubtitle');
@@ -229,7 +263,6 @@
         const btnAdminCerrar2 = document.getElementById('btnAdminCerrar2');
         const btnAdminGuardar = document.getElementById('btnAdminGuardar');
         const configTableBody = document.getElementById('configTableBody');
-
         const profId = document.getElementById('profId');
         const profNombre = document.getElementById('profNombre');
         const profEsp = document.getElementById('profEsp');
@@ -238,9 +271,13 @@
         const btnProfGuardar = document.getElementById('btnProfGuardar');
         const btnProfLimpiar = document.getElementById('btnProfLimpiar');
         const profList = document.getElementById('profList');
-
         const selectMes = document.getElementById('selectMes');
         const selectAnio = document.getElementById('selectAnio');
+        const chatOverlay = document.getElementById('chatOverlay');
+        const chatMensajes = document.getElementById('chatMensajes');
+        const chatInput = document.getElementById('chatInput');
+        const btnChat = document.getElementById('btnChat');
+        const chatBadge = document.getElementById('chatBadge');
 
         function getMonday(date) { const d = new Date(date); const day = d.getDay(); const diff = (day === 0 ? -6 : 1 - day); d.setDate(d.getDate() + diff); d.setHours(0,0,0,0); return d; }
         function addDays(date, days) { const d = new Date(date); d.setDate(d.getDate() + days); return d; }
@@ -524,10 +561,6 @@
         let toastTimeout;
         function mostrarToast(msg) { toast.textContent = msg; toast.classList.add('show'); clearTimeout(toastTimeout); toastTimeout = setTimeout(() => toast.classList.remove('show'), 2800); }
 
-        // ---------- ACCESO OCULTO AL PANEL ADMIN ----------
-        // Doble clic en el título o Shift+clic en el logo abre el panel
-        let adminClicks = 0;
-        let adminTimer = null;
         function activarAdmin() {
             adminOverlay.classList.add('active');
             adminTitle.textContent = '⚙️ Panel de administrador';
@@ -539,12 +572,8 @@
             renderizarTablaConfig();
         }
 
-        tituloAgenda.addEventListener('dblclick', () => {
-            activarAdmin();
-        });
-        logoAdmin.addEventListener('click', (e) => {
-            if (e.shiftKey) activarAdmin();
-        });
+        tituloAgenda.addEventListener('dblclick', () => { activarAdmin(); });
+        logoAdmin.addEventListener('click', (e) => { if (e.shiftKey) activarAdmin(); });
 
         function cerrarModalAdmin() { adminOverlay.classList.remove('active'); }
 
@@ -724,14 +753,88 @@
         btnToday.addEventListener('click', () => { fechaReferencia = new Date(); fechaReferencia.setHours(0,0,0,0); renderizarSemana(); });
         btnCancelar.addEventListener('click', cerrarFormulario);
         btnConfirmar.addEventListener('click', confirmarTurno);
-        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (turnoSeleccionado) cerrarFormulario(); if (adminOverlay.classList.contains('active')) cerrarModalAdmin(); } });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (turnoSeleccionado) cerrarFormulario(); if (adminOverlay.classList.contains('active')) cerrarModalAdmin(); if (chatOverlay.classList.contains('active')) chatOverlay.classList.remove('active'); } });
 
         selectMes.addEventListener('change', () => { irAMesAnio(Number(selectMes.value), Number(selectAnio.value)); });
         selectAnio.addEventListener('change', () => { irAMesAnio(Number(selectMes.value), Number(selectAnio.value)); });
 
+        // ---------- CHAT ----------
+        function cargarMensajes() {
+            fetch(SCRIPT_URL + '?ruta=mensajes&prof=' + encodeURIComponent(PROF_ID))
+                .then(r => r.json())
+                .then(msgs => {
+                    if (!Array.isArray(msgs)) return;
+                    const noLeidos = msgs.filter(m => !m.leido).length;
+                    if (noLeidos > 0) {
+                        chatBadge.style.display = 'inline-block';
+                        chatBadge.textContent = noLeidos;
+                        if (!chatOverlay.classList.contains('active')) {
+                            const ultimo = msgs.filter(m => !m.leido).pop();
+                            mostrarToast('📢 ' + ultimo.mensaje);
+                        }
+                    } else {
+                        chatBadge.style.display = 'none';
+                    }
+                    if (chatOverlay.classList.contains('active')) {
+                        if (msgs.length === 0) {
+                            chatMensajes.innerHTML = '<div style="text-align:center; color:#6e8eaa; font-size:0.85rem;">No hay mensajes.</div>';
+                            return;
+                        }
+                        chatMensajes.innerHTML = msgs.map(m => {
+                            let clase = 'paciente';
+                            if (m.de === 'Profesional') clase = 'profesional';
+                            else if (m.de === 'Secretaria') clase = 'secretaria';
+                            return `<div class="chat-msg ${clase}"><div class="chat-burbuja"><div class="chat-de">${m.de}</div><div class="chat-texto">${m.mensaje}</div><div class="chat-fecha">${m.fechaHora}</div></div></div>`;
+                        }).join('');
+                        chatMensajes.scrollTop = chatMensajes.scrollHeight;
+                    }
+                })
+                .catch(err => console.error('Error mensajes:', err));
+        }
+
+        btnChat.addEventListener('click', () => {
+            chatOverlay.classList.add('active');
+            cargarMensajes();
+            const fd = new FormData();
+            fd.append('ruta', 'marcarLeidos');
+            fd.append('prof', PROF_ID);
+            fetch(SCRIPT_URL, { method: 'POST', body: fd }).then(() => {
+                chatBadge.style.display = 'none';
+            });
+        });
+
+        document.getElementById('btnCerrarChat').addEventListener('click', () => {
+            chatOverlay.classList.remove('active');
+        });
+
+        document.getElementById('btnEnviarChat').addEventListener('click', () => {
+            const texto = chatInput.value.trim();
+            if (!texto) return;
+            const fd = new FormData();
+            fd.append('ruta', 'mensaje');
+            fd.append('prof', PROF_ID);
+            fd.append('de', 'Profesional');
+            fd.append('mensaje', texto);
+            fetch(SCRIPT_URL, { method: 'POST', body: fd })
+                .then(r => r.json())
+                .then(() => {
+                    chatInput.value = '';
+                    cargarMensajes();
+                });
+        });
+
+        chatInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') document.getElementById('btnEnviarChat').click();
+        });
+
+        chatInterval = setInterval(cargarMensajes, 15000);
+
         poblarSelectores();
         sincronizarSelectores();
-        cargarProfesional().then(() => { cargarConfiguracion(() => cargarTurnosDesdePlanilla()); });
+        cargarProfesional().then(() => {
+            cargarConfiguracion(() => cargarTurnosDesdePlanilla());
+            cargarMensajes();
+        });
 
         if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(() => {}); }
     </script>
